@@ -22,7 +22,7 @@ test.describe('Public pages', () => {
 
   test('the homepage loads and the search box filters cards', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Stitch Stash' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Handcrafted crochet & fabric pieces' })).toBeVisible();
 
     // Wait for the initial Supabase fetch (loading skeleton) to resolve before
     // interacting with search, otherwise "0 pieces found" can be a false

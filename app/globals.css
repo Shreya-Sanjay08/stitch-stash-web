@@ -128,3 +128,15 @@ body {
     flex: 1 1 auto;
   }
 }
+
+/* Hero story: each step rises in turn. Without motion they are simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-step {
+    animation: hero-rise 0.7s ease-out both;
+  }
+}
+
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
