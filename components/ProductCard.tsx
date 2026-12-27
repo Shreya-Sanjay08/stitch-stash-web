@@ -45,8 +45,8 @@ export default function ProductCard({ product }: { product: Product }) {
 
       {/* Product Details */}
       <div className="p-6 flex flex-col flex-grow">
-        <h3 className="font-display text-xl font-medium text-cocoa mb-1">{product.title}</h3>
-        <p className="text-sm text-taupe-dark mb-5 flex-grow line-clamp-2">{product.description}</p>
+        <h3 className="font-display text-xl leading-7 font-medium text-cocoa mb-1 min-h-[3.5rem] line-clamp-2">{product.title}</h3>
+        <p className="text-sm leading-5 text-taupe-dark mb-5 min-h-[2.5rem] line-clamp-2">{product.description}</p>
 
         <div className="mt-auto">
           <div className="border-t border-line pt-4 mb-4">
@@ -82,12 +82,18 @@ export default function ProductCard({ product }: { product: Product }) {
               </div>
             </div>
           ) : (
-            <button
-              disabled
-              className="w-full min-h-[44px] text-sm bg-sand text-taupe-dark px-4 rounded-full cursor-not-allowed"
-            >
-              Sold Out
-            </button>
+            <div className="card-actions-wrap">
+              <div className="card-actions">
+                <button
+                  disabled
+                  className="w-full min-h-[44px] text-sm bg-sand text-taupe-dark px-4 rounded-full cursor-not-allowed"
+                >
+                  Sold Out
+                </button>
+                {/* holds the second button's line, so cards stay the same height */}
+                <span aria-hidden="true" className="card-actions-spacer" />
+              </div>
+            </div>
           )}
         </div>
       </div>

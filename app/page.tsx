@@ -123,7 +123,7 @@ export default function Home() {
           </div>
           
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
               {[1, 2, 3].map((n) => (
                 <div key={n} className="bg-white rounded-sm h-96 animate-pulse border border-line" />
               ))}
@@ -131,7 +131,7 @@ export default function Home() {
           ) : loadError ? (
             <LoadError onRetry={handleRetry} />
           ) : filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
               {filteredProducts.map((product, index) => (
                 <Reveal key={product.id} delay={(index % 3) * 100} className="h-full">
                   <ProductCard product={product} />

@@ -44,4 +44,12 @@ describe('ProductCard', () => {
     expect(screen.queryByRole('link', { name: 'Message on Instagram' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Email' })).toBeNull();
   });
+
+  it('keeps the same button area whether available or sold out', () => {
+    for (const status of ['available', 'sold_out'] as const) {
+      const { container, unmount } = render(<ProductCard product={makeProduct({ status })} />);
+      expect(container.querySelector('.card-actions-wrap > .card-actions')?.children).toHaveLength(2);
+      unmount();
+    }
+  });
 });
