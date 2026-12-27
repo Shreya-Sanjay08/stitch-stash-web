@@ -12,6 +12,8 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
     price_aed: 120,
     image_url: 'https://example.com/tulip.jpg',
     status: 'available',
+    extra_image_urls: [],
+    price_from: false,
     created_at: '2024-01-01T00:00:00.000Z',
     ...overrides,
   };
