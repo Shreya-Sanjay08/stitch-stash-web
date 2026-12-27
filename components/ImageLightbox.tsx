@@ -89,7 +89,7 @@ export default function ImageLightbox({ product, open, onClose, index, onIndexCh
 
           <div className="flex flex-col justify-center">
             <h3 className="font-display text-3xl font-medium text-cocoa mb-2">{product.title}</h3>
-            {product.description && <p className="text-sm text-taupe-dark mb-5">{product.description}</p>}
+            {product.description && <p className="text-sm text-taupe-dark mb-5 whitespace-pre-line">{product.description}</p>}
             <p className="text-xl text-cocoa mb-6">
               <PriceLabel product={product} />
             </p>
