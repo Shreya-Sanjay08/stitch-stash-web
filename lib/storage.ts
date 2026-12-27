@@ -21,3 +21,15 @@ export function buildImageFileName(file: { name: string; type?: string }): strin
 
   return `${crypto.randomUUID()}.${ext}`;
 }
+
+// Friendly pre-check so the owner sees a clear message instead of a raw Storage
+// error. The bucket enforces the same limits, so this is never the only guard.
+export function validateImageFile(file: { type?: string; size: number }): string | null {
+  if (!ALLOWED_IMAGE_TYPES.includes((file.type ?? '').toLowerCase())) {
+    return 'Please choose a JPEG, PNG, WebP or GIF image.';
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    return `That image is too large. Please keep it under ${MAX_IMAGE_BYTES / (1024 * 1024)} MB.`;
+  }
+  return null;
+}
