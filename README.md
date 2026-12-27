@@ -31,14 +31,14 @@ The site deliberately has **no shopping cart or checkout**. Each piece is handma
 | Language | TypeScript |
 | Database, auth, storage | Supabase (PostgreSQL, Supabase Auth, Storage) |
 | Session handling | `@supabase/ssr` (cookie-based sessions) |
-| Hosting (planned) | Vercel (frontend), Supabase Cloud (backend) |
+| Hosting | Vercel (frontend, plus the keep-alive cron), Supabase Cloud (backend) |
 
 ## How the admin area is secured
 
 Two independent locks protect the dashboard:
 
 1. **Route guard.** `proxy.ts` (the Next.js 16 name for middleware) checks the signed-in user on every request to `/admin` and redirects to `/login` if there isn't one. It uses `getUser()`, which verifies the session with Supabase rather than trusting the cookie. `app/admin/layout.tsx` repeats the check on the server as a second lock.
-2. **Database rules.** Row Level Security on the `products` table and the `product-images` storage bucket allows the public to **read** only. Insert, update and delete require an authenticated user.
+2. **Database rules.** Row Level Security on the `products` table and the `product-images` storage bucket lets the public **read** only. Insert, update and delete (and image upload and delete) are limited to **the owner's user ID**, not to any signed-in user, so a second account in the same Supabase project still cannot write. The policies are in [`supabase/migrations/`](#migrations).
 
 Public sign-ups are disabled in Supabase. The single admin account is created manually in the Supabase dashboard.
 
@@ -60,6 +60,10 @@ lib/
   supabase/server.ts  Server Supabase client
   types.ts            Product type
 proxy.ts              Route guard for /admin and /login
+next.config.ts        Security headers (CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy, ...)
+supabase/migrations/  SQL for the database policies, bucket limits and constraints
+e2e/                  Playwright browser and security tests
+tests/                Vitest unit and component tests
 ```
 
 ## Database
@@ -76,10 +80,28 @@ Table `public.products`:
 | `status` | text | `available` or `sold_out` |
 | `created_at` | timestamptz | Defaults to `now()` |
 
+Constraints on `products`: `price_aed > 0`, a title of 1 to 120 characters, a description of at most 1000 characters, and `status` of `available` or `sold_out`.
+
 Row Level Security policies:
 
-- `products`: public `SELECT`; `INSERT`, `UPDATE` and `DELETE` for `authenticated` only
-- `storage.objects` (bucket `product-images`): public `SELECT`; `INSERT` and `DELETE` for `authenticated` only
+- `products`: public `SELECT`; `INSERT`, `UPDATE` and `DELETE` only for the owner (`auth.uid()` equals the owner's user ID)
+- `storage.objects` (bucket `product-images`): public `SELECT`; `INSERT` and `DELETE` only for the owner
+
+The `product-images` bucket is public for reading, with a 10 MB size limit and only JPEG, PNG, WebP and GIF allowed (no HEIC).
+
+### Migrations
+
+The SQL lives in `supabase/migrations/` so the database rules are versioned alongside the code. There is no migration runner: the files are **applied by hand**, in filename order, by pasting each one into the Supabase **SQL Editor**.
+
+| File | What it does |
+| --- | --- |
+| `20261227000000_baseline_rls_and_storage_policies.sql` | A record of the original policies (any signed-in user could write). Reference only; do not run it on a hardened project. Re-running it is also the way to roll the policy changes back. |
+| `20261227000100_owner_only_products_writes.sql` | Restricts `products` writes to the owner |
+| `20261227000200_owner_only_storage_writes.sql` | Restricts `product-images` uploads and deletes to the owner |
+| `20261227000300_bucket_limits.sql` | 10 MB limit and the image-type allow-list on the bucket |
+| `20261227000400_products_check_constraints.sql` | The `CHECK` constraints listed above |
+
+The owner's user ID is written into the two `owner_only_*` files. For a new Supabase project, find the admin's ID under **Authentication > Users** and replace it in both files before running them. Each file's header explains how to roll it back.
 
 ## Getting started
 
@@ -108,13 +130,27 @@ Then open http://localhost:3000. Never commit `.env.local`; it is already in `.g
 
 ### Environment variables
 
-- `CRON_SECRET`: set this in the Vercel project settings (not in the repo). Vercel sends it as a `Bearer` token to cron routes, and `/api/cron/keep-alive` rejects any request without it. The cron runs a tiny read against Supabase twice a week so the free project does not pause after 7 days of inactivity.
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `.env.local` and Vercel | Required. The app, the cron route and the security headers all read the project URL, and the build fails without it. |
+| `CRON_SECRET` | Vercel project settings only (not in the repo) | Required for the keep-alive cron (below). |
+| `E2E_NONOWNER_EMAIL`, `E2E_NONOWNER_PASSWORD` | `.env.local` only | Optional. A second, throwaway Supabase user for the end-to-end tests (see [Testing](#testing)). |
+
+### Keeping the free Supabase project awake
+
+A free Supabase project **pauses after about 7 days of inactivity**. A Vercel cron job (`vercel.json`) calls `/api/cron/keep-alive` at 09:00 UTC on Mondays and Thursdays. The route runs one tiny read against `products`, and that traffic is what keeps the project active.
+
+The route needs `CRON_SECRET` set in the Vercel project settings. Vercel sends it as a `Bearer` token and the route rejects any request without the right one (with a 401), so it cannot be triggered by anyone else. If `CRON_SECRET` or the Supabase variables are missing, the route fails with a 500 and logs which variable is missing, never its value. If the project does pause, restore it from the Supabase dashboard.
+
+### Deployment
+
+The site is deployed on **Vercel**. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `CRON_SECRET` in the Vercel project settings; Vercel picks up the cron schedule from `vercel.json`. Database changes are not deployed by Vercel: run any new file in `supabase/migrations/` in the Supabase SQL Editor.
 
 ### Setting up the admin account
 
 1. In the Supabase dashboard, go to **Authentication > Users > Add user** and create the owner's account (tick "Auto Confirm User").
 2. Turn off **Allow new users to sign up** in the authentication settings.
-3. Apply the Row Level Security policies described above.
+3. Run the SQL files in `supabase/migrations/` in order (see [Migrations](#migrations)), putting the new account's user ID into the two owner-only files first.
 4. Visit `/admin`. You will be redirected to `/login`.
 
 ## Scripts
@@ -131,8 +167,12 @@ Then open http://localhost:3000. Never commit `.env.local`; it is already in `.g
 ## Testing
 
 - `npm test` — unit and component tests (Vitest + Testing Library). Covers `lib/inquiry.ts`, `components/ProductCard.tsx` and `components/TestimonialCarousel.tsx`. No server or network access needed.
-- `npm run test:e2e` — browser and security checks (Playwright). Needs the dev server (started automatically via `webServer` in `playwright.config.ts` if one isn't already running on port 3000) and a working `.env.local`, since one spec exercises the real Supabase project to confirm anonymous reads are allowed and anonymous writes are rejected by Row Level Security.
-- Signed-in admin end-to-end tests are intentionally not included yet — there's no automated way to provision or manage a test admin account, so that coverage is left for later.
+- `npm run test:e2e` — browser and security checks (Playwright). Needs the dev server (started automatically via `webServer` in `playwright.config.ts` if one isn't already running on port 3000) and a working `.env.local`. `e2e/security.spec.ts` runs against the **real Supabase project** and checks that:
+  - anonymous visitors can read products but cannot insert, update or delete them, or upload to or delete from the `product-images` bucket;
+  - a signed-in user who is **not** the owner cannot write either (see below);
+  - the security headers (CSP, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and others) are sent, and the policy does not block anything the pages need.
+- **Non-owner test user.** The non-owner checks need a second Supabase user: create a throwaway one under **Authentication > Users** (never the admin account) and add `E2E_NONOWNER_EMAIL` and `E2E_NONOWNER_PASSWORD` to `.env.local`. When either is missing those tests are skipped, not failed.
+- Signed-in **owner** end-to-end tests are intentionally not included, so the bucket's size and type limits are not covered by an automated test; check them by hand in `/admin` after changing them.
 
 ## Design
 
@@ -168,7 +208,9 @@ A handmade, playful look that stays quiet enough to read comfortably.
 - [x] Testimonial carousel celebrating the 1,000+ pieces milestone
 - [x] Keep-alive cron route and `vercel.json` to stop the free Supabase database from pausing
 - [x] Luxury design pass
-- [ ] Real product photography and Vercel deployment
+- [x] Deployed on Vercel
+- [x] Owner-only database and storage policies, bucket limits, constraints and security headers
+- [ ] Real product photography
 
 ## Notes
 
