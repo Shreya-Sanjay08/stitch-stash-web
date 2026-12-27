@@ -11,9 +11,9 @@ import PeekingPieces from '../components/PeekingPieces';
 import YarnThread from '../components/YarnThread';
 import SiteHeader from '../components/SiteHeader';
 import Hero from '../components/Hero';
+import SiteFooter from '../components/SiteFooter';
 import StitchDivider from '../components/StitchDivider';
 import YarnUnderline from '../components/YarnUnderline';
-import { INSTAGRAM_PROFILE_URL, CONTACT_EMAIL } from '../lib/inquiry';
 import { INTRO_LINE, INTRO_PARAGRAPHS, ORDER_NOTE } from '../lib/content';
 
 export default function Home() {
@@ -185,25 +185,7 @@ export default function Home() {
         </Reveal>
       </section>
 
-      {/* Footer */}
-      <footer id="contact" className="scroll-mt-16 relative bg-sand border-t border-line py-12 px-6 text-center">
-        <div className="relative z-[2] max-w-6xl mx-auto flex flex-col items-center gap-6">
-          <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-4">
-            <span className="font-display text-2xl font-medium text-cocoa">Stitch Stash</span>
-            <span aria-hidden="true" className="hidden sm:block h-4 w-px bg-line" />
-            <span className="text-xs uppercase tracking-[0.3em] text-brand-olive-dark">Traditional Handicraft Works</span>
-          </div>
-          <div className="flex gap-8 text-xs uppercase tracking-widest">
-            <a href={INSTAGRAM_PROFILE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] text-cocoa hover:text-brand-olive-dark transition">
-              Instagram
-            </a>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex items-center min-h-[44px] text-cocoa hover:text-brand-olive-dark transition">
-              Email
-            </a>
-          </div>
-          <p className="text-xs text-taupe-dark">© {new Date().getFullYear()} Stitch Stash. All rights reserved. Crafted with patience and yarn.</p>
-        </div>
-      </footer>
+      <SiteFooter />
 
     </div>
   );
