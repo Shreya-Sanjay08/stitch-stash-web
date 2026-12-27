@@ -11,6 +11,8 @@ import PeekingPieces from '../components/PeekingPieces';
 import YarnThread from '../components/YarnThread';
 import SiteHeader from '../components/SiteHeader';
 import Hero from '../components/Hero';
+import StitchDivider from '../components/StitchDivider';
+import YarnUnderline from '../components/YarnUnderline';
 import { INSTAGRAM_PROFILE_URL, CONTACT_EMAIL } from '../lib/inquiry';
 import { INTRO_LINE, INTRO_PARAGRAPHS, ORDER_NOTE } from '../lib/content';
 
@@ -71,8 +73,10 @@ export default function Home() {
 
       <Hero />
 
+      <StitchDivider />
+
       {/* Intro line */}
-      <p id="intro" className="relative z-[2] max-w-2xl mx-auto px-6 text-center font-display text-xl md:text-2xl leading-relaxed text-cocoa">
+      <p id="intro" className="relative z-[2] max-w-2xl mx-auto px-6 pt-10 text-center font-display text-xl md:text-2xl leading-relaxed text-cocoa">
         {INTRO_LINE}
       </p>
 
@@ -82,7 +86,8 @@ export default function Home() {
         {/* Collection */}
         <section id="collection" className="scroll-mt-20">
           <Reveal className="text-center mb-12">
-            <h2 className="font-display text-4xl md:text-5xl font-medium text-cocoa mb-3">The Collection</h2>
+            <h2 className="font-display text-4xl md:text-5xl font-medium text-cocoa">The Collection</h2>
+            <YarnUnderline className="mx-auto mb-4" />
             <p className="text-sm text-taupe-dark max-w-md mx-auto">
               {ORDER_NOTE}
             </p>
@@ -149,18 +154,22 @@ export default function Home() {
 
         {/* Testimonial Carousel */}
         <section id="testimonials" className="mt-20">
-          <h2 className="font-display text-3xl md:text-4xl font-medium text-cocoa text-center mb-8">
+          <h2 className="font-display text-3xl md:text-4xl font-medium text-cocoa text-center">
             Loved by our customers
           </h2>
+          <YarnUnderline className="mx-auto mb-8" />
           <TestimonialCarousel />
         </section>
 
       </main>
 
+      <StitchDivider />
+
       {/* Story */}
       <section id="story" className="scroll-mt-16 relative px-6 py-16 md:py-24">
         <Reveal className="relative z-[2] max-w-2xl mx-auto text-left md:text-center">
-          <h2 className="text-xs uppercase tracking-[0.3em] text-brand-olive-dark mb-8">Welcome</h2>
+          <h2 className="text-xs uppercase tracking-[0.3em] text-brand-olive-dark">Welcome</h2>
+          <YarnUnderline className="md:mx-auto mb-8" />
           {INTRO_PARAGRAPHS.map((paragraph, i) => (
             <p
               key={i}
