@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
 import { supabase } from '../lib/supabaseClient';
 import { Product } from '../lib/types';
 import TestimonialCarousel from '../components/TestimonialCarousel';
@@ -10,6 +9,7 @@ import LoadError from '../components/LoadError';
 import Reveal from '../components/Reveal';
 import PeekingPieces from '../components/PeekingPieces';
 import YarnThread from '../components/YarnThread';
+import SiteHeader from '../components/SiteHeader';
 import { INSTAGRAM_DM_URL, INSTAGRAM_PROFILE_URL, CONTACT_EMAIL } from '../lib/inquiry';
 import { INTRO_PARAGRAPHS } from '../lib/content';
 import { HERO_IMAGE } from '../lib/siteImages';
@@ -68,31 +68,7 @@ export default function Home() {
       <PeekingPieces />
 
       
-      {/* Top bar */}
-      <div className="relative z-[2] border-b border-line">
-        <nav className="max-w-6xl mx-auto px-6 md:px-12 h-24 flex items-center justify-between">
-          <Link href="/" className="inline-flex items-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/logo-transparent-800.png"
-              alt="Stitch Stash"
-              width={94}
-              height={72}
-              fetchPriority="high"
-              decoding="async"
-              className="h-[72px] w-auto"
-            />
-          </Link>
-          <div className="flex items-center gap-6 text-xs uppercase tracking-widest">
-            <a href={INSTAGRAM_DM_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[44px] text-cocoa hover:text-brand-olive-dark transition">
-              Instagram
-            </a>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="inline-flex items-center min-h-[44px] text-cocoa hover:text-brand-olive-dark transition">
-              Email
-            </a>
-          </div>
-        </nav>
-      </div>
+      <SiteHeader />
 
       {/* Hero */}
       <header className="relative z-[2] px-6 py-16 md:py-28 max-w-6xl mx-auto w-full grid md:grid-cols-12 gap-12 md:gap-8 items-center">
@@ -174,7 +150,7 @@ export default function Home() {
       </header>
 
       {/* Welcome */}
-      <section id="about" className="relative bg-sand px-6 py-20 md:py-28">
+      <section id="story" className="scroll-mt-16 relative bg-sand px-6 py-20 md:py-28">
         <Reveal className="relative z-[2] max-w-2xl mx-auto text-center">
           <p className="text-xs uppercase tracking-[0.3em] text-brand-olive-dark mb-8">Welcome</p>
           {INTRO_PARAGRAPHS.map((paragraph, i) => (
@@ -196,7 +172,7 @@ export default function Home() {
       <main className="relative z-[2] px-6 py-16 md:px-12 max-w-6xl mx-auto w-full flex-grow">
 
         {/* Collection */}
-        <section id="collection" className="scroll-mt-8">
+        <section id="collection" className="scroll-mt-20">
           <Reveal className="text-center mb-12">
             <h2 className="font-display text-4xl md:text-5xl font-medium text-cocoa mb-3">The Collection</h2>
             <p className="text-sm text-taupe-dark">
@@ -274,7 +250,7 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="relative bg-sand border-t border-line py-12 px-6 mt-20 text-center">
+      <footer id="contact" className="scroll-mt-16 relative bg-sand border-t border-line py-12 px-6 mt-20 text-center">
         <div className="relative z-[2] max-w-6xl mx-auto flex flex-col items-center gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-4">
             <span className="font-display text-2xl font-medium text-cocoa">Stitch Stash</span>

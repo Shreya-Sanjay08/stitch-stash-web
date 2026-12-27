@@ -44,8 +44,8 @@ function buildRoute(wrapper: HTMLElement): { d: string; w: number; h: number } {
   const laneRight = w - laneLeft;
 
   // Gaps between sections where the thread may cross the middle.
-  const aboutTop = yOf('#about', 'top');
-  const aboutBottom = yOf('#about', 'bottom');
+  const aboutTop = yOf('#story', 'top');
+  const aboutBottom = yOf('#story', 'bottom');
   const testimonialsTop = yOf('#testimonials', 'top');
   const crossings = [
     aboutTop === null ? null : aboutTop - 50, // empty space under the hero
