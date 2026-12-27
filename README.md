@@ -7,7 +7,8 @@ The site deliberately has **no shopping cart or checkout**. Each piece is handma
 ## Features
 
 **Storefront (public)**
-- Product grid pulled live from Supabase, with prices in AED
+- Product grid pulled live from Supabase, with prices in AED ("From AED X" for pieces with size or finish options)
+- Up to 6 photos per product in a carousel: arrows, dots, swipe and arrow keys, with later photos loaded only when viewed
 - Real-time search across titles and descriptions
 - Filter buttons (All Creations / Available Now)
 - Sold-out items are dimmed with a "Sold Out" overlay and a disabled button
@@ -16,10 +17,10 @@ The site deliberately has **no shopping cart or checkout**. Each piece is handma
 
 **Admin dashboard (`/admin`, owner only)**
 - Email and password login at `/login`, with no public sign-up
-- Add products with an image upload to Supabase Storage (uploads get random filenames so they never collide)
+- Add products with up to 6 images uploaded to Supabase Storage (uploads get random filenames so they never collide); the first is the cover
 - Change a product's status from a dropdown
-- Delete products
-- Edit existing products (title, description, price, and an optional replacement image)
+- Delete products, along with their image files
+- Edit existing products (title, description, price, "Price starts from", and add, remove or reorder images; removed files are deleted from storage)
 - Sign out button
 
 ## Tech stack
@@ -76,11 +77,13 @@ Table `public.products`:
 | `title` | text | |
 | `description` | text | |
 | `price_aed` | numeric | |
-| `image_url` | text | Public link in the `product-images` bucket |
+| `image_url` | text | Cover image: public link in the `product-images` bucket |
+| `extra_image_urls` | text[] | Images after the cover, at most 5. Defaults to `{}` |
+| `price_from` | boolean | Show the price as "From AED X". Defaults to `false` |
 | `status` | text | `available` or `sold_out` |
 | `created_at` | timestamptz | Defaults to `now()` |
 
-Constraints on `products`: `price_aed > 0`, a title of 1 to 120 characters, a description of at most 1000 characters, and `status` of `available` or `sold_out`.
+Constraints on `products`: `price_aed > 0`, a title of 1 to 120 characters, a description of at most 1000 characters, `status` of `available` or `sold_out`, and at most 5 `extra_image_urls`.
 
 Row Level Security policies:
 
@@ -99,7 +102,8 @@ The SQL lives in `supabase/migrations/` so the database rules are versioned alon
 | `20261227000100_owner_only_products_writes.sql` | Restricts `products` writes to the owner |
 | `20261227000200_owner_only_storage_writes.sql` | Restricts `product-images` uploads and deletes to the owner |
 | `20261227000300_bucket_limits.sql` | 10 MB limit and the image-type allow-list on the bucket |
-| `20261227000400_products_check_constraints.sql` | The `CHECK` constraints listed above |
+| `20261227000400_products_check_constraints.sql` | The `CHECK` constraints on price, title, description and status |
+| `20261227000500_product_gallery.sql` | Adds `extra_image_urls` (with its limit of 5) and `price_from`. Safe to re-run |
 
 The owner's user ID is written into the two `owner_only_*` files. For a new Supabase project, find the admin's ID under **Authentication > Users** and replace it in both files before running them. Each file's header explains how to roll it back.
 
@@ -166,7 +170,7 @@ The site is deployed on **Vercel**. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC
 
 ## Testing
 
-- `npm test` — unit and component tests (Vitest + Testing Library). Covers `lib/inquiry.ts`, `components/ProductCard.tsx` and `components/TestimonialCarousel.tsx`. No server or network access needed.
+- `npm test` — unit and component tests (Vitest + Testing Library). Covers the inquiry links, product card, image carousel and lightbox, the admin add, edit and delete flows, image upload cleanup and form validation. No server or network access needed.
 - `npm run test:e2e` — browser and security checks (Playwright). Needs the dev server (started automatically via `webServer` in `playwright.config.ts` if one isn't already running on port 3000) and a working `.env.local`. `e2e/security.spec.ts` runs against the **real Supabase project** and checks that:
   - anonymous visitors can read products but cannot insert, update or delete them, or upload to or delete from the `product-images` bucket;
   - a signed-in user who is **not** the owner cannot write either (see below);
@@ -193,7 +197,7 @@ A handmade, playful look that stays quiet enough to read comfortably.
 - **Peeking pieces** (`components/PeekingPieces.tsx`): crochet motifs peek in from the page edges, sway gently and slide with the scroll. Their positions and sizes live in `lib/peekPieces.ts`. Everything is decorative and switches off under `prefers-reduced-motion`.
 - **Yarn thread** (`components/YarnThread.tsx`): a thread winds down behind the page and draws itself as you scroll. Hidden on small screens.
 - **Scroll reveal** (`components/Reveal.tsx`) fades sections and cards in once, without hiding anything before the page has loaded.
-- **Lightbox** (`components/ImageLightbox.tsx`): click a product image to see it larger, with the price and inquiry buttons. Esc or a click outside closes it.
+- **Lightbox** (`components/ImageLightbox.tsx`): click a product image to see it larger, on the same slide and with the same arrows, plus the price and inquiry buttons. Esc or a click outside closes it.
 
 **Use real photos instead of the SVG pieces.** Cut the piece out of its photo so the background is transparent, save it as PNG or WebP in `public/crochet/`, then set `src: '/crochet/your-file.webp'` on a piece in `lib/peekPieces.ts`.
 
