@@ -21,10 +21,22 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
 
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  // Checked after the secret, so an unauthenticated caller learns nothing about
+  // the configuration. The log names the variable, never a value.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl) {
+    console.error('keep-alive misconfigured: missing environment variable NEXT_PUBLIC_SUPABASE_URL');
+    return NextResponse.json({ ok: false }, { status: 500 });
+  }
+
+  if (!supabaseAnonKey) {
+    console.error('keep-alive misconfigured: missing environment variable NEXT_PUBLIC_SUPABASE_ANON_KEY');
+    return NextResponse.json({ ok: false }, { status: 500 });
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
   const { error } = await supabase.from('products').select('id').limit(1);
 
