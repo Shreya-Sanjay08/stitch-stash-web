@@ -67,7 +67,7 @@ export default function ImageLightbox({ product, open, onClose, index, onIndexCh
       className="p-0 bg-transparent backdrop:bg-cocoa/70 max-w-[min(92vw,56rem)] w-full overflow-visible"
     >
       {open && (
-        <div className="stitched relative bg-cream border border-line rounded-sm p-5 md:p-8 grid md:grid-cols-2 gap-6 max-h-[90vh] overflow-y-auto">
+        <div className="stitched relative bg-cream border border-line rounded-sm">
           <button
             type="button"
             onClick={onClose}
@@ -77,6 +77,7 @@ export default function ImageLightbox({ product, open, onClose, index, onIndexCh
             <span aria-hidden="true" className="text-xl leading-none">×</span>
           </button>
 
+          <div className="p-5 md:p-8 grid md:grid-cols-2 gap-6 max-h-[90vh] overflow-y-auto">
           <div className="w-full aspect-[4/5] max-h-[70vh] bg-sand rounded-sm overflow-hidden">
             <ImageCarousel
               images={images}
@@ -114,6 +115,7 @@ export default function ImageLightbox({ product, open, onClose, index, onIndexCh
                 </div>
               </div>
             )}
+          </div>
           </div>
         </div>
       )}
