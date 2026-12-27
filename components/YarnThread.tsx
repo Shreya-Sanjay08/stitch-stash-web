@@ -44,13 +44,14 @@ function buildRoute(wrapper: HTMLElement): { d: string; w: number; h: number } {
   const laneRight = w - laneLeft;
 
   // Gaps between sections where the thread may cross the middle.
-  const aboutTop = yOf('#story', 'top');
-  const aboutBottom = yOf('#story', 'bottom');
+  const heroBottom = yOf('#hero', 'bottom');
   const testimonialsTop = yOf('#testimonials', 'top');
+  const storyTop = yOf('#story', 'top');
+  // Top to bottom, in page order.
   const crossings = [
-    aboutTop === null ? null : aboutTop - 50, // empty space under the hero
-    aboutBottom === null ? null : aboutBottom - 56, // bottom padding of the welcome band
+    heroBottom === null ? null : heroBottom - 30, // under the hero button
     testimonialsTop === null ? null : testimonialsTop - 40, // gap above the carousel heading
+    storyTop === null ? null : storyTop + 32, // top padding of the story
   ].filter((y): y is number => y !== null);
 
   const footerTop = yOf('footer', 'top');

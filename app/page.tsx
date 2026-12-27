@@ -94,8 +94,8 @@ export default function Home() {
           </Reveal>
 
           {/* Search & Filter Bar */}
-          <div className="mb-10 flex flex-col md:flex-row gap-4 items-center justify-between">
-            <div className="w-full md:w-96">
+          <div className="mb-10 flex flex-col lg:flex-row gap-4 items-center justify-between">
+            <div className="w-full max-w-md lg:w-96">
               <input 
                 type="text"
                 placeholder="Search handmade creations..."
@@ -106,7 +106,7 @@ export default function Home() {
               />
             </div>
 
-            <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">
+            <div className="flex justify-center gap-2 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0">
               <button 
                 onClick={() => setSelectedCategory('all')}
                 className={`min-h-[44px] px-5 rounded-full text-xs uppercase tracking-widest transition whitespace-nowrap ${selectedCategory === 'all' ? 'bg-cocoa text-cream border border-cocoa' : 'bg-transparent text-cocoa border border-line hover:border-cocoa'}`}
@@ -167,7 +167,7 @@ export default function Home() {
 
       {/* Story */}
       <section id="story" className="scroll-mt-16 relative px-6 py-16 md:py-24">
-        <Reveal className="relative z-[2] max-w-2xl mx-auto text-left md:text-center">
+        <Reveal className="relative z-[2] max-w-xl lg:max-w-2xl mx-auto text-left md:text-center">
           <h2 className="text-xs uppercase tracking-[0.3em] text-brand-olive-dark">Welcome</h2>
           <YarnUnderline className="md:mx-auto mb-8" />
           {INTRO_PARAGRAPHS.map((paragraph, i) => (

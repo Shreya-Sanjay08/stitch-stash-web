@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-for (const width of [390, 1280]) {
+for (const width of [360, 390, 768, 1280]) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } });
 
@@ -53,6 +53,20 @@ for (const width of [390, 1280]) {
     });
   });
 }
+
+test.describe('on a 360px phone', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test('a crochet piece still peeks in, and the open menu causes no overflow', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-peek]').first()).toBeAttached();
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('link', { name: 'Story' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('link', { name: 'Story' })).toBeHidden();
+  });
+});
 
 test('the lightbox opens and closes', async ({ page }) => {
   await page.goto('/');

@@ -37,7 +37,7 @@ const STEPS = [
 
 export default function Hero() {
   return (
-    <header className="relative z-[2] w-full max-w-3xl mx-auto px-6 pt-10 pb-14 md:pt-16 md:pb-20 text-center">
+    <header id="hero" className="relative z-[2] w-full max-w-3xl mx-auto px-6 pt-10 pb-14 md:pt-16 md:pb-20 text-center">
       <p className="text-xs uppercase tracking-[0.3em] text-brand-olive-dark mb-4">Handmade in the UAE</p>
       <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-medium tracking-tight leading-[1.05] text-cocoa mb-8 md:mb-10">
         Handcrafted crochet &amp; fabric pieces
