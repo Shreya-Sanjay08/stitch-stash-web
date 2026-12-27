@@ -5,9 +5,16 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabaseClient';
 import { Product } from '../../lib/types';
 import Link from 'next/link';
-import { ALLOWED_IMAGE_TYPES, buildImageFileName, validateImageFile } from '../../lib/storage';
+import {
+  productImages,
+  removeImages,
+  toImageColumns,
+  uploadImageItems,
+  type ImageItem,
+} from '../../lib/productImages';
 import { validateProductInput } from '../../lib/productForm';
 import EditProductForm from '../../components/admin/EditProductForm';
+import ImagePicker from '../../components/admin/ImagePicker';
 
 export default function AdminPage() {
   const router = useRouter();
@@ -15,7 +22,8 @@ export default function AdminPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const [priceFrom, setPriceFrom] = useState(false);
+  const [images, setImages] = useState<ImageItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
   const [formError, setFormError] = useState('');
@@ -51,39 +59,25 @@ export default function AdminPage() {
       setFormError(result.error);
       return;
     }
-    if (!file) {
+    if (images.length === 0) {
       setFormError('Please choose an image for this creation.');
-      return;
-    }
-    const imageProblem = validateImageFile(file);
-    if (imageProblem) {
-      setFormError(imageProblem);
       return;
     }
 
     setLoading(true);
+    let uploaded: string[] = [];
 
     try {
-      // 1. Upload image to Supabase Storage bucket 'product-images'
-      const fileName = buildImageFileName(file);
-      const { error: uploadError } = await supabase.storage
-        .from('product-images')
-        .upload(fileName, file);
+      // 1. Upload the images to the 'product-images' bucket
+      const upload = await uploadImageItems(images);
+      uploaded = upload.uploaded;
 
-      if (uploadError) throw uploadError;
-
-      // 2. Get public URL for the uploaded image
-      const { data: publicUrlData } = supabase.storage
-        .from('product-images')
-        .getPublicUrl(fileName);
-
-      const imageUrl = publicUrlData.publicUrl;
-
-      // 3. Insert product record into the 'products' table
+      // 2. Insert product record into the 'products' table
       const { error: dbError } = await supabase.from('products').insert([
         {
           ...result.value,
-          image_url: imageUrl,
+          price_from: priceFrom,
+          ...toImageColumns(upload.urls),
           status: 'available',
         },
       ]);
@@ -94,10 +88,13 @@ export default function AdminPage() {
       setTitle('');
       setDescription('');
       setPrice('');
-      setFile(null);
+      setPriceFrom(false);
+      images.forEach((item) => URL.revokeObjectURL(item.url));
+      setImages([]);
       fetchInventory();
     } catch (error: any) {
       console.error('Error adding product:', error);
+      await removeImages(uploaded);
       alert('Error adding product: ' + error.message);
     } finally {
       setLoading(false);
@@ -107,10 +104,16 @@ export default function AdminPage() {
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this creation?')) return;
 
-    const { error } = await supabase.from('products').delete().eq('id', id);
+    const { data, error } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', id)
+      .select('image_url, extra_image_urls');
     if (error) {
       alert('Error deleting product: ' + error.message);
     } else {
+      // Only the files of rows the database says it deleted.
+      await removeImages((data ?? []).flatMap(productImages));
       fetchInventory();
     }
   };
@@ -212,16 +215,24 @@ export default function AdminPage() {
               />
             </div>
 
-            <div>
-              <label className="block text-[11px] uppercase tracking-widest text-taupe-dark mb-1.5">Image</label>
-              <input 
-                type="file"
-                accept={ALLOWED_IMAGE_TYPES.join(',')}
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                required
-                className="w-full text-xs text-taupe-dark file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sand file:text-cocoa hover:file:bg-stone-200 cursor-pointer"
+            <label className="flex items-center gap-2 min-h-[44px] text-sm text-cocoa cursor-pointer">
+              <input
+                type="checkbox"
+                checked={priceFrom}
+                onChange={(e) => setPriceFrom(e.target.checked)}
+                className="w-4 h-4 accent-brand-olive"
               />
-            </div>
+              Price starts from
+            </label>
+
+            <ImagePicker
+              id="add-images"
+              label="Images"
+              items={images}
+              onChange={setImages}
+              onError={setFormError}
+              disabled={loading}
+            />
 
             <button 
               type="submit" 
@@ -256,7 +267,7 @@ export default function AdminPage() {
                     />
                     <div>
                       <h3 className="font-display font-medium text-cocoa text-lg">{product.title}</h3>
-                      <p className="text-xs text-taupe-dark font-medium mb-1.5">{product.price_aed} AED</p>
+                      <p className="text-xs text-taupe-dark font-medium mb-1.5">{product.price_from ? `From AED ${product.price_aed}` : `${product.price_aed} AED`}</p>
                       
                       {/* Status Dropdown */}
                       <select

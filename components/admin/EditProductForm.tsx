@@ -2,9 +2,16 @@
 
 import { useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { ALLOWED_IMAGE_TYPES, buildImageFileName, validateImageFile } from '../../lib/storage';
+import {
+  productImages,
+  removeImages,
+  toImageColumns,
+  uploadImageItems,
+  type ImageItem,
+} from '../../lib/productImages';
 import { validateProductInput } from '../../lib/productForm';
 import type { Product } from '../../lib/types';
+import ImagePicker from './ImagePicker';
 
 interface EditProductFormProps {
   product: Product;
@@ -16,7 +23,10 @@ export default function EditProductForm({ product, onSaved, onCancel }: EditProd
   const [title, setTitle] = useState(product.title);
   const [description, setDescription] = useState(product.description ?? '');
   const [price, setPrice] = useState(String(product.price_aed));
-  const [file, setFile] = useState<File | null>(null);
+  const [priceFrom, setPriceFrom] = useState(product.price_from);
+  const [images, setImages] = useState<ImageItem[]>(() =>
+    productImages(product).map((url, index) => ({ key: `saved-${index}`, kind: 'saved', url }))
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,49 +40,35 @@ export default function EditProductForm({ product, onSaved, onCancel }: EditProd
       return;
     }
 
-    const imageProblem = file ? validateImageFile(file) : null;
-    if (imageProblem) {
-      setError(imageProblem);
+    if (images.length === 0) {
+      setError('Please keep at least one image for this creation.');
       return;
     }
 
     setSaving(true);
-    let uploadedName: string | null = null;
+    let uploaded: string[] = [];
 
     try {
-      const changes: Record<string, string | number> = { ...result.value };
+      const upload = await uploadImageItems(images);
+      uploaded = upload.uploaded;
 
-      if (file) {
-        const fileName = buildImageFileName(file);
-        const { error: uploadError } = await supabase.storage
-          .from('product-images')
-          .upload(fileName, file);
-        if (uploadError) throw uploadError;
-        uploadedName = fileName;
-
-        const { data: publicUrlData } = supabase.storage
-          .from('product-images')
-          .getPublicUrl(fileName);
-        changes.image_url = publicUrlData.publicUrl;
-      }
-
-      const { error: updateError } = await supabase
+      const { data, error: updateError } = await supabase
         .from('products')
-        .update(changes)
-        .eq('id', product.id);
+        .update({ ...result.value, price_from: priceFrom, ...toImageColumns(upload.urls) })
+        .eq('id', product.id)
+        .select('id');
       if (updateError) throw updateError;
+      // RLS refuses by matching no rows, without an error.
+      if (!data?.length) throw new Error('No product was updated.');
+
+      // Only now that the row no longer points at them.
+      await removeImages(productImages(product).filter((url) => !upload.urls.includes(url)));
 
       onSaved();
     } catch (err) {
       console.error('Error saving product:', err);
-      if (uploadedName) {
-        // Best effort: don't leave an orphaned upload behind. The old image is never deleted.
-        try {
-          await supabase.storage.from('product-images').remove([uploadedName]);
-        } catch (cleanupError) {
-          console.error('Error removing uploaded image:', cleanupError);
-        }
-      }
+      // Best effort: don't leave orphaned uploads behind.
+      await removeImages(uploaded);
       setError("We couldn't save your changes. Please try again.");
     } finally {
       setSaving(false);
@@ -127,23 +123,25 @@ export default function EditProductForm({ product, onSaved, onCancel }: EditProd
         />
       </div>
 
-      <div>
-        <span className="block text-[11px] uppercase tracking-widest text-taupe-dark mb-1.5">Current image</span>
-        <img
-          src={product.image_url}
-          alt={`Current image of ${product.title}`}
-          className="w-16 h-16 object-cover rounded-full border border-line mb-2"
-        />
-        <label htmlFor={`edit-image-${product.id}`} className="block text-[11px] uppercase tracking-widest text-taupe-dark mb-1.5">Replace image (optional)</label>
+      <label className="flex items-center gap-2 min-h-[44px] text-sm text-cocoa cursor-pointer">
         <input
-          id={`edit-image-${product.id}`}
-          type="file"
-          accept={ALLOWED_IMAGE_TYPES.join(',')}
-          onChange={(e) => setFile(e.target.files?.[0] || null)}
+          type="checkbox"
+          checked={priceFrom}
+          onChange={(e) => setPriceFrom(e.target.checked)}
           disabled={saving}
-          className="w-full text-xs text-taupe-dark file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sand file:text-cocoa hover:file:bg-stone-200 cursor-pointer"
+          className="w-4 h-4 accent-brand-olive"
         />
-      </div>
+        Price starts from
+      </label>
+
+      <ImagePicker
+        id={`edit-images-${product.id}`}
+        label="Images"
+        items={images}
+        onChange={setImages}
+        onError={setError}
+        disabled={saving}
+      />
 
       <div className="flex gap-2">
         <button
