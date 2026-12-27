@@ -12,7 +12,7 @@ import YarnThread from '../components/YarnThread';
 import SiteHeader from '../components/SiteHeader';
 import Hero from '../components/Hero';
 import { INSTAGRAM_PROFILE_URL, CONTACT_EMAIL } from '../lib/inquiry';
-import { INTRO_PARAGRAPHS } from '../lib/content';
+import { INTRO_LINE, INTRO_PARAGRAPHS, ORDER_NOTE } from '../lib/content';
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -71,34 +71,20 @@ export default function Home() {
 
       <Hero />
 
-      {/* Welcome */}
-      <section id="story" className="scroll-mt-16 relative bg-sand px-6 py-20 md:py-28">
-        <Reveal className="relative z-[2] max-w-2xl mx-auto text-center">
-          <p className="text-xs uppercase tracking-[0.3em] text-brand-olive-dark mb-8">Welcome</p>
-          {INTRO_PARAGRAPHS.map((paragraph, i) => (
-            <p
-              key={i}
-              className={
-                i === 0
-                  ? 'font-display font-normal text-[1.5rem] md:text-[1.875rem] leading-[1.5] text-cocoa mb-8'
-                  : 'text-base leading-loose text-cocoa mb-6 last:mb-0'
-              }
-            >
-              {paragraph}
-            </p>
-          ))}
-        </Reveal>
-      </section>
+      {/* Intro line */}
+      <p id="intro" className="relative z-[2] max-w-2xl mx-auto px-6 text-center font-display text-xl md:text-2xl leading-relaxed text-cocoa">
+        {INTRO_LINE}
+      </p>
 
       {/* Main Content Container */}
-      <main className="relative z-[2] px-6 py-16 md:px-12 max-w-6xl mx-auto w-full flex-grow">
+      <main className="relative z-[2] px-6 py-12 md:px-12 md:py-16 max-w-6xl mx-auto w-full flex-grow">
 
         {/* Collection */}
         <section id="collection" className="scroll-mt-20">
           <Reveal className="text-center mb-12">
             <h2 className="font-display text-4xl md:text-5xl font-medium text-cocoa mb-3">The Collection</h2>
-            <p className="text-sm text-taupe-dark">
-              Every piece is handmade. Message us on Instagram or email to enquire.
+            <p className="text-sm text-taupe-dark max-w-md mx-auto">
+              {ORDER_NOTE}
             </p>
           </Reveal>
 
@@ -171,8 +157,27 @@ export default function Home() {
 
       </main>
 
+      {/* Story */}
+      <section id="story" className="scroll-mt-16 relative px-6 py-16 md:py-24">
+        <Reveal className="relative z-[2] max-w-2xl mx-auto text-left md:text-center">
+          <h2 className="text-xs uppercase tracking-[0.3em] text-brand-olive-dark mb-8">Welcome</h2>
+          {INTRO_PARAGRAPHS.map((paragraph, i) => (
+            <p
+              key={i}
+              className={
+                i === 0
+                  ? 'font-display font-normal text-[1.375rem] md:text-[1.75rem] leading-[1.5] text-cocoa mb-8'
+                  : 'text-base leading-loose text-cocoa mb-6 last:mb-0'
+              }
+            >
+              {paragraph}
+            </p>
+          ))}
+        </Reveal>
+      </section>
+
       {/* Footer */}
-      <footer id="contact" className="scroll-mt-16 relative bg-sand border-t border-line py-12 px-6 mt-20 text-center">
+      <footer id="contact" className="scroll-mt-16 relative bg-sand border-t border-line py-12 px-6 text-center">
         <div className="relative z-[2] max-w-6xl mx-auto flex flex-col items-center gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-4">
             <span className="font-display text-2xl font-medium text-cocoa">Stitch Stash</span>
