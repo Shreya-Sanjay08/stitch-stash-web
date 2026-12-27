@@ -24,7 +24,7 @@ const body = Jost({
 });
 
 const title = 'Stitch Stash | Handmade Crochet & Fabric Pieces, UAE';
-const description = 'Beautifully hand crafted crochet and fabric pieces, made to order in the UAE.';
+const description = 'Beautifully hand crafted crochet and fabric pieces, handmade in the UAE.';
 
 export const metadata = {
   title,
