@@ -11,7 +11,6 @@ vi.mock('../lib/supabaseClient', () => ({
 import {
   MAX_EXTRA_IMAGES,
   moveItem,
-  productImages,
   removeImages,
   storageNameFromUrl,
   toImageColumns,
@@ -19,6 +18,7 @@ import {
   validateImageSelection,
   type ImageItem,
 } from '../lib/productImages';
+import { productImages } from '../lib/gallery';
 
 const BASE = 'https://x.supabase.co/storage/v1/object/public/product-images/';
 const png = { type: 'image/png', size: 1 };

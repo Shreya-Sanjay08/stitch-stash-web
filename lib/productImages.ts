@@ -1,6 +1,5 @@
 import { supabase } from './supabaseClient';
 import { buildImageFileName, validateImageFile } from './storage';
-import type { Product } from './types';
 
 // The cover plus the 5 extras allowed by the products_extra_images_max CHECK
 // (supabase/migrations/*_product_gallery.sql).
@@ -14,11 +13,6 @@ const PUBLIC_PATH = `/storage/v1/object/public/${BUCKET}/`;
 export type ImageItem =
   | { key: string; kind: 'saved'; url: string }
   | { key: string; kind: 'new'; url: string; file: File };
-
-/** Every image of a product in display order, cover first. */
-export function productImages(product: Pick<Product, 'image_url' | 'extra_image_urls'>): string[] {
-  return [product.image_url, ...(product.extra_image_urls ?? [])];
-}
 
 /** Splits the ordered image URLs into the two columns they are stored in. */
 export function toImageColumns(urls: string[]) {

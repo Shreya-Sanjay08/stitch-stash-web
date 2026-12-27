@@ -4,9 +4,9 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabaseClient';
 import { Product } from '../../lib/types';
+import { productImages } from '../../lib/gallery';
 import Link from 'next/link';
 import {
-  productImages,
   removeImages,
   toImageColumns,
   uploadImageItems,

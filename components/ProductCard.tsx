@@ -1,11 +1,21 @@
+'use client';
+
+import { useRef, useState } from 'react';
 import { Product } from '../lib/types';
 import { INSTAGRAM_DM_URL, buildInquiryMailto } from '../lib/inquiry';
 import { cardRotation } from '../lib/cardRotation';
+import { productImages } from '../lib/gallery';
+import ImageCarousel from './ImageCarousel';
 import ImageLightbox from './ImageLightbox';
+import PriceLabel from './PriceLabel';
 
 export default function ProductCard({ product }: { product: Product }) {
   const isAvailable = product.status === 'available';
   const rotation = cardRotation(product.id);
+  // Shared, so the lightbox opens on the slide showing here and leaves it where it was closed.
+  const [index, setIndex] = useState(0);
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   return (
     <div
@@ -14,15 +24,15 @@ export default function ProductCard({ product }: { product: Product }) {
     >
       {/* Product Image */}
       <div className="aspect-[4/5] w-full bg-sand relative overflow-hidden">
-        <ImageLightbox product={product}>
-          <img
-            src={product.image_url}
-            alt={product.title}
-            loading="lazy"
-            decoding="async"
-            className={`object-cover w-full h-full transition duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${!isAvailable ? 'opacity-60 grayscale' : ''}`}
-          />
-        </ImageLightbox>
+        <ImageCarousel
+          images={productImages(product)}
+          title={product.title}
+          index={index}
+          onIndexChange={setIndex}
+          lazyFirst
+          imageClassName={`object-cover group-hover:scale-105 motion-reduce:group-hover:scale-100 ${!isAvailable ? 'opacity-60 grayscale' : ''}`}
+          trigger={{ label: `View ${product.title} larger`, onClick: () => setOpen(true), ref: triggerRef }}
+        />
 
         {!isAvailable && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden">
@@ -47,10 +57,7 @@ export default function ProductCard({ product }: { product: Product }) {
               </svg>
               <span className="inline-flex items-center gap-1 bg-blush text-cocoa text-lg pl-6 pr-4 py-1 [clip-path:polygon(14px_0,100%_0,100%_100%,14px_100%,0_50%)]">
                 <span aria-hidden="true" className="absolute left-[9px] top-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full bg-white" />
-                <span>
-                  {product.price_aed}
-                  <span className="text-xs tracking-widest ml-1">AED</span>
-                </span>
+                <PriceLabel product={product} />
               </span>
             </span>
           </div>
@@ -67,7 +74,7 @@ export default function ProductCard({ product }: { product: Product }) {
                   Message on Instagram
                 </a>
                 <a
-                  href={buildInquiryMailto(product.title, product.price_aed)}
+                  href={buildInquiryMailto(product.title, product.price_aed, product.price_from)}
                   className="inline-flex items-center justify-center min-h-[44px] text-center text-sm whitespace-nowrap border border-cocoa text-cocoa px-4 rounded-full hover:bg-sand transition"
                 >
                   Email
@@ -84,6 +91,15 @@ export default function ProductCard({ product }: { product: Product }) {
           )}
         </div>
       </div>
+
+      <ImageLightbox
+        product={product}
+        open={open}
+        onClose={() => setOpen(false)}
+        index={index}
+        onIndexChange={setIndex}
+        returnFocusRef={triggerRef}
+      />
     </div>
   );
 }

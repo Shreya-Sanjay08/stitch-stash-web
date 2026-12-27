@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import {
-  productImages,
   removeImages,
   toImageColumns,
   uploadImageItems,
@@ -11,6 +10,7 @@ import {
 } from '../../lib/productImages';
 import { validateProductInput } from '../../lib/productForm';
 import type { Product } from '../../lib/types';
+import { productImages } from '../../lib/gallery';
 import ImagePicker from './ImagePicker';
 
 interface EditProductFormProps {
