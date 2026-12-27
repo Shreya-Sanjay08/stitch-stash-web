@@ -4,6 +4,6 @@ export interface Product {
   description: string;
   price_aed: number; // Changed to lowercase
   image_url: string;
-  status: 'available' | 'sold_out' | 'coming_soon';
+  status: 'available' | 'sold_out';
   created_at: string;
 }

@@ -42,21 +42,4 @@ describe('ProductCard', () => {
     expect(screen.queryByRole('link', { name: 'Message on Instagram' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Email' })).toBeNull();
   });
-
-  // Current behavior: 'coming_soon' is treated identically to 'sold_out' by
-  // ProductCard (isAvailable is only true for 'available'), so it also shows
-  // a disabled "Sold Out" button with no inquiry links. This looks like a
-  // pre-existing product gap (coming_soon products should probably read
-  // differently from sold_out ones) but this test intentionally locks in
-  // the current behavior rather than changing it.
-  it('shows a disabled "Sold Out" button and no inquiry links when coming_soon (current behavior)', () => {
-    const product = makeProduct({ status: 'coming_soon' });
-    render(<ProductCard product={product} />);
-
-    const button = screen.getByRole('button', { name: 'Sold Out' });
-    expect(button).toBeDisabled();
-
-    expect(screen.queryByRole('link', { name: 'Message on Instagram' })).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Email' })).toBeNull();
-  });
 });
