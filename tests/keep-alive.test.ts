@@ -49,6 +49,14 @@ describe('GET /api/cron/keep-alive', () => {
     expect(limit).not.toHaveBeenCalled();
   });
 
+  it('rejects a secret that differs in length or only in the last character', async () => {
+    expect((await GET(makeRequest(`Bearer ${SECRET}x`))).status).toBe(401);
+    expect((await GET(makeRequest(`Bearer ${SECRET.slice(0, -1)}`))).status).toBe(401);
+    expect((await GET(makeRequest(`Bearer ${SECRET.slice(0, -1)}X`))).status).toBe(401);
+    expect((await GET(makeRequest(SECRET))).status).toBe(401);
+    expect(limit).not.toHaveBeenCalled();
+  });
+
   it('returns 200 with ok true for the correct Bearer secret', async () => {
     const res = await GET(makeRequest(`Bearer ${SECRET}`));
     expect(res.status).toBe(200);
