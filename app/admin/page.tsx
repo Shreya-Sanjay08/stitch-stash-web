@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabaseClient';
 import { Product } from '../../lib/types';
@@ -15,6 +15,9 @@ import {
 import { validateProductInput } from '../../lib/productForm';
 import EditProductForm from '../../components/admin/EditProductForm';
 import ImagePicker from '../../components/admin/ImagePicker';
+import ConfirmDialog from '../../components/admin/ConfirmDialog';
+import Toasts, { useToasts } from '../../components/admin/Toasts';
+import { friendlyError } from '../../lib/friendlyError';
 
 export default function AdminPage() {
   const router = useRouter();
@@ -29,6 +32,10 @@ export default function AdminPage() {
   const [formError, setFormError] = useState('');
   const [loadError, setLoadError] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
+  const { toasts, dismiss, success, error: toastError } = useToasts();
 
   useEffect(() => {
     fetchInventory();
@@ -95,26 +102,44 @@ export default function AdminPage() {
     } catch (error: any) {
       console.error('Error adding product:', error);
       await removeImages(uploaded);
-      alert('Error adding product: ' + error.message);
+      toastError(friendlyError('add this creation', error));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this creation?')) return;
+  const askDelete = (product: Product) => {
+    setDeleteError('');
+    setPendingDelete(product);
+  };
 
-    const { data, error } = await supabase
-      .from('products')
-      .delete()
-      .eq('id', id)
-      .select('image_url, extra_image_urls');
-    if (error) {
-      alert('Error deleting product: ' + error.message);
-    } else {
+  const cancelDelete = useCallback(() => {
+    setPendingDelete(null);
+    setDeleteError('');
+  }, []);
+
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      const { data, error } = await supabase
+        .from('products')
+        .delete()
+        .eq('id', pendingDelete.id)
+        .select('image_url, extra_image_urls');
+      if (error) throw error;
       // Only the files of rows the database says it deleted.
       await removeImages((data ?? []).flatMap(productImages));
+      const name = pendingDelete.title;
+      setPendingDelete(null);
+      success(`Deleted "${name}"`);
       fetchInventory();
+    } catch (error) {
+      console.error('Error deleting product:', error);
+      setDeleteError(friendlyError('delete this creation', error));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -131,7 +156,8 @@ export default function AdminPage() {
       .eq('id', id);
 
     if (error) {
-      alert('Error updating status: ' + error.message);
+      console.error('Error updating status:', error);
+      toastError(friendlyError('update the status', error));
     } else {
       fetchInventory();
     }
@@ -293,7 +319,7 @@ export default function AdminPage() {
                       Edit
                     </button>
                     <button 
-                      onClick={() => handleDelete(product.id)}
+                      onClick={() => askDelete(product)}
                       className="text-xs min-h-[44px] bg-cream border border-line text-brand-orange-dark px-4 rounded-full hover:bg-sand font-medium transition"
                     >
                       Delete
@@ -323,6 +349,18 @@ export default function AdminPage() {
         </div>
 
       </div>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete this creation?"
+        message={pendingDelete ? `"${pendingDelete.title}" and its photos will be removed for good.` : undefined}
+        confirmLabel="Delete"
+        busyLabel="Deleting..."
+        busy={deleting}
+        error={deleteError}
+        onConfirm={confirmDelete}
+        onCancel={cancelDelete}
+      />
+      <Toasts toasts={toasts} onDismiss={dismiss} />
     </main>
   );
 }
