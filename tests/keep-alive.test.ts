@@ -49,6 +49,14 @@ describe('GET /api/cron/keep-alive', () => {
     expect(limit).not.toHaveBeenCalled();
   });
 
+  it('rejects a secret that differs in length or only in the last character', async () => {
+    expect((await GET(makeRequest(`Bearer ${SECRET}x`))).status).toBe(401);
+    expect((await GET(makeRequest(`Bearer ${SECRET.slice(0, -1)}`))).status).toBe(401);
+    expect((await GET(makeRequest(`Bearer ${SECRET.slice(0, -1)}X`))).status).toBe(401);
+    expect((await GET(makeRequest(SECRET))).status).toBe(401);
+    expect(limit).not.toHaveBeenCalled();
+  });
+
   it('returns 200 with ok true for the correct Bearer secret', async () => {
     const res = await GET(makeRequest(`Bearer ${SECRET}`));
     expect(res.status).toBe(200);
@@ -58,6 +66,29 @@ describe('GET /api/cron/keep-alive', () => {
     expect(from).toHaveBeenCalledWith('products');
     expect(select).toHaveBeenCalledWith('id');
     expect(limit).toHaveBeenCalledWith(1);
+  });
+
+  it.each(['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'])(
+    'returns 500 naming only the variable when %s is missing',
+    async (name) => {
+      vi.stubEnv(name, '');
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const res = await GET(makeRequest(`Bearer ${SECRET}`));
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ ok: false });
+      expect(spy).toHaveBeenCalledTimes(1);
+      const logged = String(spy.mock.calls[0][0]);
+      expect(logged).toContain(name);
+      expect(logged).not.toContain(SECRET);
+      expect(limit).not.toHaveBeenCalled();
+      spy.mockRestore();
+    }
+  );
+
+  it('does not reveal a missing variable to an unauthenticated caller', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    const res = await GET(makeRequest('Bearer wrong-secret'));
+    expect(res.status).toBe(401);
   });
 
   it('returns 500 without leaking details when the query errors', async () => {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { buildImageFileName } from '../../lib/storage';
+import { ALLOWED_IMAGE_TYPES, buildImageFileName, validateImageFile } from '../../lib/storage';
 import { validateProductInput } from '../../lib/productForm';
 import type { Product } from '../../lib/types';
 
@@ -27,6 +27,12 @@ export default function EditProductForm({ product, onSaved, onCancel }: EditProd
     const result = validateProductInput({ title, description, price });
     if (!result.ok) {
       setError(result.error);
+      return;
+    }
+
+    const imageProblem = file ? validateImageFile(file) : null;
+    if (imageProblem) {
+      setError(imageProblem);
       return;
     }
 
@@ -132,7 +138,7 @@ export default function EditProductForm({ product, onSaved, onCancel }: EditProd
         <input
           id={`edit-image-${product.id}`}
           type="file"
-          accept="image/*"
+          accept={ALLOWED_IMAGE_TYPES.join(',')}
           onChange={(e) => setFile(e.target.files?.[0] || null)}
           disabled={saving}
           className="w-full text-xs text-taupe-dark file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sand file:text-cocoa hover:file:bg-stone-200 cursor-pointer"

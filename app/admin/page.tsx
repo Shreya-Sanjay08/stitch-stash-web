@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '../../lib/supabaseClient';
 import { Product } from '../../lib/types';
 import Link from 'next/link';
-import { buildImageFileName } from '../../lib/storage';
+import { ALLOWED_IMAGE_TYPES, buildImageFileName, validateImageFile } from '../../lib/storage';
+import { validateProductInput } from '../../lib/productForm';
 import EditProductForm from '../../components/admin/EditProductForm';
 
 export default function AdminPage() {
@@ -17,6 +18,7 @@ export default function AdminPage() {
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [formError, setFormError] = useState('');
   const [loadError, setLoadError] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -41,13 +43,25 @@ export default function AdminPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !title || !price) {
-      alert('Please fill in all required fields and select an image.');
+    setFormError('');
+    setSuccessMessage('');
+
+    const result = validateProductInput({ title, description, price });
+    if (!result.ok) {
+      setFormError(result.error);
+      return;
+    }
+    if (!file) {
+      setFormError('Please choose an image for this creation.');
+      return;
+    }
+    const imageProblem = validateImageFile(file);
+    if (imageProblem) {
+      setFormError(imageProblem);
       return;
     }
 
     setLoading(true);
-    setSuccessMessage('');
 
     try {
       // 1. Upload image to Supabase Storage bucket 'product-images'
@@ -68,9 +82,7 @@ export default function AdminPage() {
       // 3. Insert product record into the 'products' table
       const { error: dbError } = await supabase.from('products').insert([
         {
-          title,
-          description,
-          price_aed: parseFloat(price),
+          ...result.value,
           image_url: imageUrl,
           status: 'available',
         },
@@ -152,6 +164,12 @@ export default function AdminPage() {
           <form onSubmit={handleSubmit} className="bg-white p-6 rounded-sm border border-line space-y-4 sticky top-6">
             <h2 className="font-display text-2xl font-medium text-cocoa pb-2 border-b border-line">Add New Creation</h2>
             
+            {formError && (
+              <div role="alert" className="bg-cream text-brand-orange-dark p-3 rounded-full text-xs font-medium border border-brand-orange">
+                {formError}
+              </div>
+            )}
+
             {successMessage && (
               <div className="bg-sand text-cocoa p-3 rounded-full text-xs font-medium border border-line">
                 {successMessage}
@@ -197,8 +215,8 @@ export default function AdminPage() {
             <div>
               <label className="block text-[11px] uppercase tracking-widest text-taupe-dark mb-1.5">Image</label>
               <input 
-                type="file" 
-                accept="image/*"
+                type="file"
+                accept={ALLOWED_IMAGE_TYPES.join(',')}
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
                 required
                 className="w-full text-xs text-taupe-dark file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sand file:text-cocoa hover:file:bg-stone-200 cursor-pointer"

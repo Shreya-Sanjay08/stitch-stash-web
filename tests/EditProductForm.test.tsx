@@ -99,6 +99,19 @@ describe('EditProductForm', () => {
     );
   });
 
+  it('refuses an oversized image before uploading anything', async () => {
+    const { user, onSaved } = setup();
+    const big = new File(['x'], 'big.png', { type: 'image/png' });
+    Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+    await user.upload(screen.getByLabelText('Replace image (optional)'), big);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/too large/i);
+    expect(upload).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
   it('removes the new upload and shows an error if the update fails', async () => {
     eq.mockResolvedValue({ error: { message: 'boom' } });
     vi.spyOn(console, 'error').mockImplementation(() => {});
