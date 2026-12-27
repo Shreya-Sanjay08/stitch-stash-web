@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const BASE = 'https://x.supabase.co/storage/v1/object/public/product-images/';
@@ -44,8 +44,8 @@ import AdminPage from '../app/admin/page';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.confirm = () => true;
   window.alert = vi.fn();
+  window.confirm = vi.fn();
   URL.createObjectURL = vi.fn(() => 'blob:preview');
   URL.revokeObjectURL = vi.fn();
   upload.mockResolvedValue({ error: null });
@@ -57,6 +57,14 @@ async function clickDelete() {
   const user = userEvent.setup();
   render(<AdminPage />);
   await user.click(await screen.findByRole('button', { name: 'Delete' }));
+  return user;
+}
+
+async function confirmDelete() {
+  const user = await clickDelete();
+  const dialog = await screen.findByRole('alertdialog');
+  await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+  return user;
 }
 
 async function publish() {
@@ -75,7 +83,7 @@ async function publish() {
 describe('AdminPage delete', () => {
   it('removes every image of the deleted row', async () => {
     deleteSelect.mockResolvedValue({ data: [row], error: null });
-    await clickDelete();
+    await confirmDelete();
     await waitFor(() => expect(remove).toHaveBeenCalledWith(['cover.jpg', 'two.jpg']));
   });
 
@@ -84,7 +92,8 @@ describe('AdminPage delete', () => {
     ['no row is deleted', { data: [], error: null }],
   ])('keeps the files when %s', async (_name, response) => {
     deleteSelect.mockResolvedValue(response);
-    await clickDelete();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await confirmDelete();
     await waitFor(() => expect(deleteSelect).toHaveBeenCalled());
     expect(remove).not.toHaveBeenCalled();
   });
@@ -106,5 +115,51 @@ describe('AdminPage add', () => {
     insert.mockResolvedValue({ error: { message: 'boom' } });
     await publish();
     await waitFor(() => expect(remove).toHaveBeenCalledWith(upload.mock.calls.map((call) => call[0])));
+  });
+});
+
+describe('AdminPage dialogs', () => {
+  it('asks first, with focus on Cancel, and never uses native pop-ups', async () => {
+    await clickDelete();
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    expect(dialog).toHaveTextContent('Tulip Bouquet');
+    expect(deleteSelect).not.toHaveBeenCalled();
+    expect(window.confirm).not.toHaveBeenCalled();
+  });
+
+  it('closes on Cancel and on Escape without deleting', async () => {
+    const user = await clickDelete();
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(deleteSelect).not.toHaveBeenCalled();
+  });
+
+  it('shows a friendly error inside the dialog and keeps it open', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    deleteSelect.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
+    await confirmDelete();
+    const dialog = await screen.findByRole('alertdialog');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(/internet connection/i);
+    expect(dialog).not.toHaveTextContent('Failed to fetch');
+    expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it('shows a success toast after deleting', async () => {
+    deleteSelect.mockResolvedValue({ data: [row], error: null });
+    await confirmDelete();
+    expect(await screen.findByRole('status')).toHaveTextContent('Deleted "Tulip Bouquet"');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('shows a persistent error toast when adding fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    insert.mockResolvedValue({ error: { message: 'Failed to fetch' } });
+    await publish();
+    expect(await screen.findByRole('alert', {}, { timeout: 3000 })).toHaveTextContent(/couldn't add/i);
+    expect(window.alert).not.toHaveBeenCalled();
   });
 });
